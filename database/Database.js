@@ -1,28 +1,27 @@
 'use strict';
 
-var mysql = require('mysql');
+const mysql = require('mysql2/promise');
 
-var connection = mysql.createConnection({
-    host     : 'localhost',
-    user     : 'userapp',
-    password : 'User2023_ABC',
-    database : 'pelis'
-});
- 
-  
-// Conectar a la base de datos
-connection.connect(error => {
-    if (error) throw error;
-    console.log("Conectado exitosamente a la base de datos.");
-});
+module.exports = function conectar(env) {
+  if (!env.DB_USER || !env.DB_PASSWORD) {
+    throw new Error('Configura DB_USER y DB_PASSWORD en .env o usa npm run demo.');
+  }
 
-// Función para ejecutar consultas
-const query = (sql, callback) => {
-    connection.query(sql, (error, results, fields) => {
-        if (error) throw error;
-        callback(results);
-    });
+  const pool = mysql.createPool({
+    host: env.DB_HOST || '127.0.0.1',
+    port: Number(env.DB_PORT || 3306),
+    database: env.DB_NAME || 'pelis',
+    user: env.DB_USER,
+    password: env.DB_PASSWORD,
+    charset: 'utf8mb4',
+    connectionLimit: 5,
+    queueLimit: 30
+  });
+  return {
+    async query(sql, params = []) {
+      const [resultado] = await pool.execute(sql, params);
+      return resultado;
+    },
+    close: () => pool.end()
+  };
 };
-
-// Exportar la función de consulta
-module.exports = query;
